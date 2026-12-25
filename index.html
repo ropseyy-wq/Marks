@@ -348,6 +348,7 @@ const I = {
   ut1: `<svg viewBox="0 0 24 24"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6"/></svg>`,
   ut2: `<svg viewBox="0 0 24 24"><path d="M4 20h16M6 16V9M12 16V6M18 16v-4"/></svg>`,
   hy: `<svg viewBox="0 0 24 24"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>`,
+  hybest: `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 5.4L20 8l-4 4 1 6-5-3-5 3 1-6-4-4 5.6-.6L12 2z"/></svg>`,
   medal: (c) => `<svg viewBox="0 0 48 48" fill="none"><path d="M16 4l6 12M32 4l-6 12" stroke="${c}" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="30" r="13" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="3"/><path d="M24 22l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8L24 22z" fill="${c}"/></svg>`,
   back: `<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>`,
   rank: `<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>`,
@@ -439,6 +440,7 @@ S26ES265 | Ayaan Anwar | A / 13 / 20 | A / 14 / A | A / 7 / A | A / 18 / 63 | A 
 
 /* ================= HELPERS ================= */
 const fmtPct = p => (p==null ? "—" : p.toFixed(1) + "%");
+const num = v => v === "A" ? 0 : Number(v);
 
 const students = raw.trim().split("\n").map(line=>{
   const p = line.split("|").map(s=>s.trim());
@@ -469,6 +471,25 @@ function comboScore(st, subjList, examList){
     const v = st.marks[s][e];
     if(v!=="A"){ any=true; t+=Number(v); }
   }));
+  return any ? t : null;
+}
+
+/* HY + Best UT per subject */
+function hyBestMax(){
+  let m=0;
+  SUBJECTS.forEach(s=> m += CELL_MAX[s].HY + 20);
+  return m; // 460
+}
+function hyBestScore(st){
+  let t=0, any=false;
+  SUBJECTS.forEach(s=>{
+    const u1 = st.marks[s].UT1, u2 = st.marks[s].UT2, hy = st.marks[s].HY;
+    if(u1!=="A" || u2!=="A"){
+      any=true;
+      t += Math.max(num(u1), num(u2));
+    }
+    if(hy!=="A"){ any=true; t += Number(hy); }
+  });
   return any ? t : null;
 }
 
@@ -506,7 +527,7 @@ function hl(text, q){
 let view = "board";
 let selRno = null;
 let query = "";
-let activePreset = "overall"; // "overall" | "subject" | "exam" | "combo"
+let activePreset = "overall"; // overall | subject | exam | hybest | combo
 let activeKey = null;
 let selSubj = new Set();
 let selExam = new Set();
@@ -521,7 +542,8 @@ const TABS = [
   {type:"subject", key:"CS", label:"Computer Sc.", icon:I.cs},
   {type:"exam", key:"UT1", label:"UT1", icon:I.ut1},
   {type:"exam", key:"UT2", label:"UT2", icon:I.ut2},
-  {type:"exam", key:"HY", label:"Half-Yearly", icon:I.hy}
+  {type:"exam", key:"HY", label:"Half-Yearly", icon:I.hy},
+  {type:"hybest", key:null, label:"HY + Best UT", icon:I.hybest}
 ];
 function renderTabs(){
   document.getElementById("tabs").innerHTML = TABS.map((t,i)=>{
@@ -567,6 +589,9 @@ function resolveView(){
     const e=[activeKey];
     return {type:"exam", subjList:SUBJECTS, examList:e, max:comboFor(SUBJECTS,e), label:EXAM_LABELS[activeKey]+" Leaderboard"};
   }
+  if(activePreset==="hybest"){
+    return {type:"hybest", subjList:SUBJECTS, examList:["HY"], max:hyBestMax(), label:"Half-Yearly + Best UT Leaderboard"};
+  }
   let s=[...selSubj], e=[...selExam];
   if(!s.length) s=SUBJECTS;
   if(!e.length) e=EXAMS;
@@ -582,8 +607,9 @@ function renderStats(){
   const scored = students.map(st=>({st, total:studentTotal(st)})).filter(x=>x.total!=null);
   const avg = scored.reduce((a,b)=>a+b.total,0)/scored.length;
   const top = [...scored].sort((a,b)=>b.total-a.total)[0];
-  const avgPct = avg/560*100;
-  const topPct = top.total/560*100;
+  const maxOverall = comboFor(SUBJECTS, EXAMS); // 560
+  const avgPct = avg/maxOverall*100;
+  const topPct = top.total/maxOverall*100;
 
   document.getElementById("stats").innerHTML = `
     <div class="stat">
@@ -596,11 +622,11 @@ function renderStats(){
     </div>
     <div class="stat">
       <div class="k">Topper</div>
-      <div class="v">${fmtPct(topPct)}<small>${esc(top.st.name)} • ${top.total}/560</small></div>
+      <div class="v">${fmtPct(topPct)}<small>${esc(top.st.name)} • ${top.total}/${maxOverall}</small></div>
     </div>
     <div class="stat">
       <div class="k">Highest percent</div>
-      <div class="v">${fmtPct(topPct)}<small>${top.total} / 560</small></div>
+      <div class="v">${fmtPct(topPct)}<small>${top.total} / ${maxOverall}</small></div>
     </div>`;
 }
 
@@ -609,7 +635,12 @@ function buildBoardHTML(){
   const R = resolveView();
   const max = R.max;
   const full = rankList(
-    students.map(st=>({st, score:comboScore(st, R.subjList, R.examList)})).filter(x=>x.score!=null)
+    students.map(st=>({
+      st,
+      score: activePreset==="hybest"
+        ? hyBestScore(st)
+        : comboScore(st, R.subjList, R.examList)
+    })).filter(x=>x.score!=null)
   );
   const q = query.toLowerCase();
   const visible = q ? full.filter(({st})=> st.name.toLowerCase().includes(q) || st.rno.toLowerCase().includes(q)) : full;
@@ -728,7 +759,7 @@ function renderDetail(){
   const st = students.find(s=>s.rno===selRno);
   if(!st){ view="board"; render(); return; }
   const total = studentTotal(st);
-  const maxT = 560;
+  const maxT = comboFor(SUBJECTS, EXAMS); // 560
   const pctT = total==null ? null : total/maxT*100;
 
   const fullRank = rankList(students.map(s=>({st:s, score:studentTotal(s)})).filter(x=>x.score!=null));
@@ -766,12 +797,13 @@ function renderDetail(){
   SUBJECTS.forEach(sub=>{
     const m = st.marks[sub];
     const stot = subjectTotal(st, sub);
-    const sp = stot==null ? null : stot/110*100;
-    const exams = [["UT1",m.UT1,20],["UT2",m.UT2,20],["Half-Yearly",m.HY,70]];
+    const subMax = comboFor([sub], EXAMS); // 110 or 120 for Eng
+    const sp = stot==null ? null : stot/subMax*100;
+    const exams = [["UT1",m.UT1,20],["UT2",m.UT2,20],["Half-Yearly",m.HY,CELL_MAX[sub].HY]];
     html += `<div class="subj">
       <div class="top">
         <div class="sname">${SUBJECT_ICONS[sub]} ${SUBJECT_LABELS[sub]}</div>
-        <div class="stot">${fmtPct(sp)}<small>${stot ?? "—"} / 110</small></div>
+        <div class="stot">${fmtPct(sp)}<small>${stot ?? "—"} / ${subMax}</small></div>
       </div>`;
     exams.forEach(([lbl,val,mx])=>{
       const isA = val==="A";
