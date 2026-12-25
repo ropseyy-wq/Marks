@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class XI-Sc. B — Leaderboards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070912; --glass:rgba(22,27,48,.72);
+  --line:rgba(120,140,255,.16); --line2:rgba(120,140,255,.28);
+  --txt:#eef1ff; --muted:#8f9bc4; --dim:#5f6a92;
+  --accent:#7c9cff; --accent2:#a78bfa; --good:#34e0a1; --warn:#ffb454; --bad:#ff6b81;
+  --gold:#ffd166; --silver:#cfd8ea; --bronze:#e8a06b;
+  --shadow:0 20px 60px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',system-ui,sans-serif;color:var(--txt);min-height:100vh;
+  background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(124,156,255,.18), transparent 60%),
+    radial-gradient(1000px 600px at 110% 10%, rgba(167,139,250,.14), transparent 55%),
+    radial-gradient(900px 700px at 50% 120%, rgba(52,224,161,.08), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 80%);
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 80px;position:relative;z-index:1}
+
+/* HERO */
+.hero{padding:44px 0 22px;text-align:center}
+.badge{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+  background:rgba(124,156,255,.1);border:1px solid var(--line2);color:var(--accent);
+  font-size:.74rem;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:16px;
+}
+.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 12px var(--good);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hero h1{
+  font-family:'Space Grotesk',sans-serif;font-size:clamp(1.9rem,5vw,3.1rem);line-height:1.08;
+  font-weight:700;letter-spacing:-1.2px;
+  background:linear-gradient(120deg,#fff 20%,#b9c7ff 55%,#d9b8ff 90%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero p{color:var(--muted);margin-top:12px;font-size:.95rem}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 18px}
+.stat{
+  background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+  backdrop-filter:blur(14px);position:relative;overflow:hidden;transition:transform .25s,border-color .25s;
+}
+.stat:hover{transform:translateY(-3px);border-color:var(--line2)}
+.stat .k{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:600}
+.stat .v{font-family:'Space Grotesk',sans-serif;font-size:1.55rem;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+.stat .v small{display:block;font-size:.72rem;font-weight:500;color:var(--dim);letter-spacing:0;margin-top:1px}
+.stat .s{font-size:.78rem;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* CONTROLS */
+.controls{margin:18px 0 16px}
+.searchwrap{position:relative;display:flex;align-items:center}
+.searchwrap > svg{position:absolute;left:16px;width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
+#search{
+  width:100%;padding:15px 46px 15px 46px;border-radius:14px;font-size:1rem;font-family:inherit;
+  background:var(--glass);border:1px solid var(--line);color:var(--txt);outline:none;
+  backdrop-filter:blur(14px);transition:border-color .2s,box-shadow .2s;
+}
+#search::placeholder{color:var(--dim)}
+#search:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(124,156,255,.12)}
+.clearbtn{position:absolute;right:10px;width:30px;height:30px;border-radius:9px;border:none;background:rgba(255,255,255,.07);color:var(--muted);cursor:pointer;display:none;place-items:center}
+.clearbtn.show{display:grid}
+.clearbtn:hover{background:rgba(255,255,255,.14);color:#fff}
+.clearbtn svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.4;fill:none}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tab{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 15px;border-radius:11px;font-size:.83rem;font-weight:600;font-family:inherit;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted);cursor:pointer;
+  transition:all .2s;white-space:nowrap;
+}
+.tab svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab:hover{color:var(--txt);border-color:var(--line2);background:rgba(255,255,255,.07)}
+.tab.active{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;
+  box-shadow:0 8px 24px rgba(124,156,255,.3);
+}
+
+/* BOARD */
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px;flex-wrap:wrap;gap:8px}
+.sectionhead .title{font-family:'Space Grotesk',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:-.2px}
+.sectionhead .meta{font-size:.8rem;color:var(--muted)}
+
+/* PODIUM */
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.pod{
+  background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px 14px 16px;
+  backdrop-filter:blur(14px);text-align:center;position:relative;overflow:hidden;
+  transition:transform .3s,border-color .3s,box-shadow .3s;cursor:pointer;
+}
+.pod:hover{transform:translateY(-5px);border-color:var(--line2);box-shadow:var(--shadow)}
+.pod .medal{display:flex;justify-content:center}
+.pod .medal svg{width:38px;height:38px}
+.pod .pname{font-weight:700;margin-top:8px;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .pscore{font-family:'Space Grotesk',sans-serif;font-size:1.35rem;font-weight:700;margin-top:4px;letter-spacing:-.4px}
+.pod .pmarks{font-size:.74rem;color:var(--dim);margin-top:1px}
+.pod .prank{position:absolute;top:10px;right:12px;font-size:.7rem;font-weight:800;color:var(--dim);letter-spacing:.5px}
+.pod.p1{border-color:rgba(255,209,102,.45);background:linear-gradient(160deg,rgba(255,209,102,.12),var(--glass))}
+.pod.p1 .pscore{color:var(--gold)}
+.pod.p2{border-color:rgba(207,216,234,.35)}
+.pod.p2 .pscore{color:var(--silver)}
+.pod.p3{border-color:rgba(232,160,107,.35)}
+.pod.p3 .pscore{color:var(--bronze)}
+
+/* TABLE */
+.tablewrap{background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden;backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse}
+thead th{
+  padding:13px 16px;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--muted);font-weight:700;background:rgba(255,255,255,.025);border-bottom:1px solid var(--line);
+}
+thead th.r{text-align:right}
+thead th.c{text-align:center}
+tbody td{padding:13px 16px;border-bottom:1px solid rgba(120,140,255,.08);font-size:.92rem;vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .15s}
+tbody tr:hover{background:rgba(124,156,255,.07)}
+tbody tr:last-child td{border-bottom:none}
+.rk{font-weight:800;font-family:'Space Grotesk',sans-serif;width:52px}
+.rk.r1{color:var(--gold)}.rk.r2{color:var(--silver)}.rk.r3{color:var(--bronze)}.rk.rn{color:var(--dim)}
+.stu{display:flex;align-items:center;gap:11px;min-width:0}
+.av{
+  width:34px;height:34px;border-radius:10px;flex:0 0 34px;display:grid;place-items:center;
+  font-weight:800;font-size:.78rem;color:#fff;letter-spacing:.2px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+}
+.stu .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stu .rn{font-size:.72rem;color:var(--dim);font-family:ui-monospace,monospace}
+td.r{text-align:right}
+td.c{text-align:center}
+
+.pctbig{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.05rem;line-height:1.1;white-space:nowrap}
+.pctbig small{display:block;font-family:'Inter',sans-serif;font-size:.7rem;font-weight:500;color:var(--dim);letter-spacing:0}
+
+.pctcell{min-width:110px}
+.pctnum{font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:4px;text-align:right}
+.bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.7rem;font-weight:700;white-space:nowrap}
+.pill.good{background:rgba(52,224,161,.14);color:var(--good)}
+.pill.warn{background:rgba(255,180,84,.14);color:var(--warn)}
+.pill.bad{background:rgba(255,107,129,.14);color:var(--bad)}
+.pill.none{background:rgba(143,155,196,.14);color:var(--muted)}
+mark{background:rgba(124,156,255,.35);color:#fff;border-radius:4px;padding:0 2px}
+
+.empty{padding:60px 20px;text-align:center;color:var(--muted)}
+.empty .big{display:flex;justify-content:center;margin-bottom:10px}
+.empty .big svg{width:40px;height:40px;stroke:var(--muted);fill:none;stroke-width:1.6}
+
+/* DETAIL */
+.detail{animation:slideUp .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.backbtn{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:11px;font-size:.84rem;
+  font-weight:600;font-family:inherit;background:var(--glass);border:1px solid var(--line);
+  color:var(--txt);cursor:pointer;margin-bottom:16px;transition:all .2s;backdrop-filter:blur(12px);
+}
+.backbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.backbtn:hover{border-color:var(--accent);transform:translateX(-2px)}
+
+.profile{
+  background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:24px;
+  backdrop-filter:blur(16px);box-shadow:var(--shadow);margin-bottom:16px;
+  display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.profile .who{display:flex;align-items:center;gap:16px;min-width:0}
+.avatar-lg{
+  width:64px;height:64px;border-radius:18px;flex:0 0 64px;display:grid;place-items:center;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.35rem;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 30px rgba(124,156,255,.3);
+}
+.profile h2{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;letter-spacing:-.4px;line-height:1.15}
+.profile .meta{color:var(--muted);font-size:.82rem;margin-top:4px;font-family:ui-monospace,monospace}
+.rankchip{
+  display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 11px;border-radius:99px;
+  background:rgba(124,156,255,.12);border:1px solid var(--line2);font-size:.76rem;font-weight:700;color:var(--accent);
+}
+.rankchip svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2}
+
+/* FIXED RING */
+.overall-ring{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:124px;height:124px;flex:0 0 124px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.ring .rv{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;pointer-events:none;
+}
+.ring .rv .num{font-family:'Space Grotesk',sans-serif;font-size:1.22rem;font-weight:700;line-height:1}
+.ring .rv .lbl{font-size:.54rem;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;line-height:1}
+
+.overalltext .ttl{font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:600}
+.overalltext .big{font-family:'Space Grotesk',sans-serif;font-size:1.55rem;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.overalltext .big small{display:block;font-size:.76rem;color:var(--dim);font-weight:400;letter-spacing:0;margin-top:2px}
+
+/* FIXED SUBJECT CARDS */
+.grid-subjects{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.subj{
+  background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:16px;
+  backdrop-filter:blur(14px);transition:transform .25s,border-color .25s;
+}
+.subj:hover{transform:translateY(-3px);border-color:var(--line2)}
+.subj .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:8px}
+.subj .sname{font-weight:700;font-size:.95rem;font-family:'Space Grotesk',sans-serif;display:flex;align-items:center;gap:7px}
+.subj .sname svg{width:15px;height:15px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 15px}
+.subj .stot{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.02rem;color:var(--accent);text-align:right;line-height:1.15;white-space:nowrap}
+.subj .stot small{display:block;font-size:.68rem;color:var(--dim);font-weight:500;font-family:'Inter',sans-serif;letter-spacing:0}
+
+.examrow{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:.8rem}
+.examrow .lbl{color:var(--muted);width:74px;flex:0 0 74px;white-space:nowrap;font-size:.76rem}
+.examrow .mini{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;min-width:40px}
+.examrow .mini i{display:block;height:100%;border-radius:99px}
+.examrow .val{font-weight:700;font-family:'ui-monospace',monospace;font-size:.76rem;min-width:44px;text-align:right;white-space:nowrap}
+.abs{color:var(--bad);font-weight:700}
+
+@media(max-width:860px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .podium{grid-template-columns:1fr;gap:10px}
+  .pod{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px}
+  .pod .pname{margin-top:0;flex:1}
+  .pod .pscore{margin-top:0;font-size:1.15rem}
+  .pod .pmarks{margin-top:0}
+  .pod .medal svg{width:32px;height:32px}
+  .hide-sm{display:none}
+}
+@media(max-width:600px){
+  .wrap{padding:0 12px 60px}
+  .hero{padding:28px 0 14px}
+  .stats{gap:8px}
+  .stat{padding:12px 14px}
+  .stat .v{font-size:1.25rem}
+  thead th,tbody td{padding:10px 10px}
+  .pctcell{min-width:74px}
+  .profile{padding:18px}
+  .ring{width:96px;height:96px;flex-basis:96px}
+  .ring .rv .num{font-size:1.02rem}
+  .avatar-lg{width:52px;height:52px;flex-basis:52px;font-size:1.1rem}
+  .grid-subjects{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="badge"><span class="dot"></span> Session 2026–27 • PTM 24 Dec 2026</div>
+    <h1>Class XI-Sc. B<br>Marks &amp; Leaderboards</h1>
+    <p>Syed Abid Husain Sr. Sec. School, JMI • UT1 + UT2 + Half Yearly</p>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="controls">
+    <div class="searchwrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="search" placeholder="Search by name or R.No…" autocomplete="off">
+      <button class="clearbtn" id="clear" aria-label="Clear">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<script>
+/* ================= ICONS ================= */
+const I = {
+  overall: `<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5"/></svg>`,
+  bio: `<svg viewBox="0 0 24 24"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6"/><path d="M17 3c0 6-10 6-10 12s10 6 10 6"/></svg>`,
+  chem: `<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 15h9"/></svg>`,
+  phy: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>`,
+  eng: `<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M8 7h8M8 11h6"/></svg>`,
+  cs: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M9 8l-2 2 2 2M15 8l2 2-2 2"/></svg>`,
+  ut1: `<svg viewBox="0 0 24 24"><path d="M4 20h16M6 16V8M12 16V4M18 16v-6"/></svg>`,
+  ut2: `<svg viewBox="0 0 24 24"><path d="M4 20h16M6 16V9M12 16V6M18 16v-4"/></svg>`,
+  hy: `<svg viewBox="0 0 24 24"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>`,
+  medal: (c) => `<svg viewBox="0 0 48 48" fill="none">
+    <path d="M16 4l6 12M32 4l-6 12" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="30" r="13" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="3"/>
+    <path d="M24 22l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8L24 22z" fill="${c}"/>
+  </svg>`,
+  back: `<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>`,
+  rank: `<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>`,
+  empty: `<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg>`
+};
+
+const SUBJECTS = ["Bio","Chem","Phy","Eng","CS"];
+const SUBJECT_LABELS = {Bio:"Biology",Chem:"Chemistry",Phy:"Physics",Eng:"English",CS:"Computer Sc."};
+const SUBJECT_ICONS = {Bio:I.bio,Chem:I.chem,Phy:I.phy,Eng:I.eng,CS:I.cs};
+
+/* ================= DATA ================= */
+const raw = `S26ES201 | Aafia Parwez | 16 / 5 / 30 | 7 / 9 / 25 | 6 / 3 / 12 | A / 17 / 45 | 6 / 10 / 26
+S26ES202 | Aagaz Aziz | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES203 | Abdah Mansoor | 18 / 15 / 46 | 17 / 12 / 53 | 12 / 3 / 52 | 19 / 15 / 60 | 12 / 11 / 42
+S26ES204 | ABU SHAHIMA | 13 / 19 / 60 | 18 / 20 / 61 | 17 / 16 / 47 | 18 / 19 / 63 | 18 / 17 / 60
+S26ES205 | ADEENA NAAZ | 17 / 20 / 60 | 19 / 17 / 66 | 20 / 15 / A | 20 / 18 / 65 | 12 / 15 / 55
+S26ES206 | Alisha | 9 / A / 34 | 4 / 6 / 23 | 3 / 5 / A | 19 / A / 55 | 0 / 7 / A
+S26ES207 | Alsama Maksud | 16 / 16 / 59 | 17 / 16 / 65 | 16 / 16 / 54 | 16 / 19 / 62 | 19 / 18 / 68
+S26ES208 | Arham Hussain | A / A / A | 14 / A / A | 11 / A / A | 17 / A / A | 13 / A / A
+S26ES209 | Arif Ali | 2 / 9 / 9 | 4 / 15 / 9 | 0 / 18 / 15 | 12 / 14 / 37 | 5 / 16 / 23
+S26ES210 | Ashhad Usman | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES211 | Asif Reja | 16 / A / 49 | 7 / 20 / 52 | 6 / 20 / 40 | 17 / A / 65 | 12 / 15 / 47
+S26ES212 | Athar Kamaal Warsi | 18 / 11 / 49 | 16 / 11 / 41 | 11 / 3 / 28 | 18 / 16 / 54 | 11 / 11 / 38
+S26ES213 | Fatima | 17 / 18 / 40 | 10 / 13 / 47 | 12 / 10 / 37 | 18 / 20 / 63 | 15 / 11 / 30
+S26ES214 | Fatima | 20 / A / 49 | 11 / 11 / 43 | 9 / 15 / 39 | 18 / A / 53 | 13 / 16 / 30
+S26ES215 | Fauzia | 13 / 9 / 23 | 1 / 8 / 11 | 0 / 6 / 23 | 15 / 14 / 37 | 6 / 4 / 12
+S26ES216 | Fazla Noori | 19 / 18 / 69 | 19 / A / 64 | 16 / 9 / 65 | 20 / 18 / 70 | 15 / 17 / 53
+S26ES217 | HAAZIQ ZUHAIB | 6 / 6 / 21 | 3 / 17 / 12 | 0 / 8 / 12 | 12 / 16 / 41 | 7 / 11 / 26
+S26ES218 | Huzaifa | 13 / 18 / 36 | 16 / 14 / 41 | 16 / 10 / 34 | 19 / 17 / 68 | 16 / 17 / 59
+S26ES219 | INAYA FATMA SIDDIQUI | 17 / 9 / 45 | 17 / 18 / 45 | 20 / A / 42 | 20 / 19 / 66 | 8 / 15 / 31
+S26ES220 | Khadija Baleegh Naumani | 17 / 13 / 21 | 12 / 17 / 18 | 12 / 18 / 19 | 19 / 17 / 55 | 9 / 14 / 10
+S26ES221 | KHURSHEED AKBAR | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES222 | Mahreen Khan | 5 / 7 / 25 | 4 / 5 / 20 | 12 / 8 / 23 | 18 / 16 / 47 | 8 / 8 / 17
+S26ES223 | Md Mubarak | 6 / 12 / 32 | A / 15 / 20 | A / 19 / 23 | 14 / 15 / 58 | A / 11 / 24
+S26ES224 | Md Mukarram Raza | A / A / A | A / A / A | A / A / A | 14 / A / A | A / A / A
+S26ES225 | Minha Fathima | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES226 | MIRZA VAZIHUDDIN BAIG | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES227 | Mohammad Naved Nazir | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES228 | Mohammad Ruman Alam | A / 15 / 33 | A / A / 33 | A / 9 / 40 | A / 17 / 46 | A / 17 / 36
+S26ES229 | Mohammad Tabish | 8 / 16 / 47 | 16 / A / 51 | 12 / 16 / 46 | 17 / 16 / 30 | A / 14 / 47
+S26ES230 | Mohd Ayan Ahmad | 19 / 14 / 56 | 14 / A / 62 | 4 / A / 39 | 18 / 18 / 66 | 9 / 13 / 48
+S26ES231 | Mohd Huzefa | 14 / 19 / 39 | A / 19 / 45 | 11 / 13 / 50 | 19 / 20 / 61 | 18 / 17 / 46
+S26ES232 | Mohd Mubashshir | A / 5 / 23 | A / 3 / 12 | A / A / 11 | A / 15 / 42 | A / A / 18
+S26ES233 | MOHD SALMAN | 0 / 9 / 11 | 3 / 7 / 9 | 0 / 7 / 5 | 12 / 11 / 15 | 6 / 9 / 15
+S26ES234 | Mohd Zeeshan Arif | 17 / 10 / 61 | 12 / 11 / 52 | 13 / 8 / 34 | 18 / A / 65 | 13 / 17 / 39
+S26ES235 | Muazzam Ali Khan | 15 / 20 / 36 | 11 / 13 / 45 | 6 / 13 / 36 | 16 / 16 / 47 | 15 / 15 / 39
+S26ES236 | Mujtaba Sayeed Hashmi | 10 / 6 / 43 | 11 / 16 / 35 | 16 / 16 / 33 | 18 / 16 / 52 | 18 / 18 / 32
+S26ES237 | Nabiha Nadeem | 18 / 9 / 68 | 18 / 15 / 66 | 18 / 10 / 46 | 19 / 20 / 63 | 9 / 15 / 31
+S26ES238 | Osaid Asim | 18 / A / 54 | 16 / A / 58 | 13 / A / 60 | 18 / A / 57 | 12 / A / 42
+S26ES239 | Rafia Parveen | 19 / 18 / 61 | 14 / 15 / 55 | 13 / 17 / 61 | 18 / 18 / 62 | 18 / 15 / 52
+S26ES240 | Rafid Shamim | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES241 | Rozi Javed | 10 / 17 / 43 | 11 / 12 / 45 | 17 / 5 / 40 | 18 / 17 / 44 | 9 / 17 / 41
+S26ES242 | SABIUL ANSARI | 2 / 10 / 19 | 4 / 11 / 21 | 0 / 15 / 6 | 13 / 17 / 45 | 7 / 11 / 23
+S26ES243 | Safina Sarfaraz | 17 / 18 / 57 | 14 / 15 / 48 | A / 6 / 42 | 18 / 18 / 64 | 16 / 10 / 45
+S26ES244 | Saima Nehal | 18 / 16 / 37 | 12 / 8 / 34 | 8 / 11 / 30 | 17 / 20 / 56 | 7 / 15 / 30
+S26ES245 | Saiyada Fatma | 12 / 15 / 25 | 4 / 9 / 19 | 0 / 4 / 16 | 17 / 13 / 45 | 11 / 10 / 36
+S26ES246 | Saliq Bashir | 11 / 16 / 21 | 5 / 15 / 16 | 6 / 15 / 15 | 17 / 18 / 54 | 15 / 17 / 24
+S26ES247 | Samrah Mahnoor Ghazi | 19 / 17 / 57 | 14 / 19 / A | 18 / A / A | 19 / 20 / 72 | 19 / A / 54
+S26ES248 | Sauda | A / A / A | A / A / A | A / A / A | A / A / A | A / A / A
+S26ES249 | Shaina Zafar | 10 / 14 / 54 | 5 / 12 / 28 | 18 / 7 / 41 | 17 / 20 / 50 | 13 / 10 / 37
+S26ES250 | SHOBAN AZMI | 13 / 16 / 42 | 12 / 19 / 39 | 11 / 16 / 35 | 15 / 19 / 51 | 9 / 14 / 30
+S26ES251 | Sidra Parveen | 15 / 10 / A | A / 8 / 32 | 4 / 4 / 51 | 16 / 17 / 47 | 8 / 6 / 24
+S26ES252 | Tasneem Zeba | 19 / 16 / 56 | 11 / 16 / 43 | 14 / 11 / 30 | 19 / 18 / 67 | 10 / 15 / 23
+S26ES253 | YASSUB KHAN | 4 / 7 / 16 | 6 / 16 / 0 | 5 / 17 / 1 | 11 / 7 / 76 | 4 / A / 10
+S26ES254 | Yusuf Khan | 12 / 13 / 47 | 13 / 14 / 42 | 9 / 14 / 40 | 18 / 14 / 57 | 6 / 11 / 33
+S26ES255 | Zehra Mujtaba | 17 / 15 / 27 | 10 / 10 / 31 | A / 8 / 26 | 18 / 20 / 67 | A / 15 / 32
+S26ES256 | Zunaira Rehman | 20 / 20 / 70 | 18 / 18 / 66 | 20 / A / 67 | 19 / 20 / 71 | 19 / 17 / 61
+S26ES257 | Iqra | 17 / 18 / 44 | 8 / 12 / 55 | A / 8 / 23 | 19 / 19 / 63 | 16 / 16 / 39
+S26ES258 | Abdullah Abbas | 5 / A / 21 | 2 / A / A | 4 / A / A | A / A / 54 | A / A / 17
+S26ES259 | Sharique Ali Khan | 5 / 8 / 26 | 7 / 15 / 41 | 6 / 20 / 19 | 10 / 19 / 60 | 16 / 17 / 29
+S26ES260 | Umme Naz | 11 / 10 / 28 | 10 / 7 / 21 | 14 / 8 / 13 | 17 / 17 / 61 | 14 / 11 / 43
+S26ES261 | Mohammad Izhan | A / 7 / 18 | A / 11 / 13 | A / 4 / A | A / 15 / 35 | A / 11 / 23
+S26ES262 | Ammara Noman | A / 10 / 24 | A / A / 14 | A / A / 9 | A / 18 / 60 | A / A / 15
+S26ES263 | Arfa Abrar | A / 17 / 26 | A / 10 / A | A / 18 / 12 | A / 18 / 51 | A / 10 / A
+S26ES264 | Ayan Faiz Chishti | A / 15 / 22 | A / 11 / 20 | A / 2 / 15 | A / 18 / 63 | A / 12 / 17
+S26ES265 | Ayaan Anwar | A / 13 / 20 | A / 14 / A | A / 7 / A | A / 18 / 63 | A / 11 / A`;
+
+/* ================= HELPERS ================= */
+const num = v => v === "A" ? 0 : Number(v);
+const fmtPct = p => (p==null ? "—" : p.toFixed(1) + "%");
+
+function maxFor(type, key){
+  if(type==="overall") return 550;
+  if(type==="subject") return 110;
+  if(type==="exam"){
+    if(key==="UT1") return 100;
+    if(key==="UT2") return 100;
+    if(key==="HY")  return 360;
+  }
+  return 1;
+}
+
+const students = raw.trim().split("\n").map(line=>{
+  const p = line.split("|").map(s=>s.trim());
+  const marks = {};
+  SUBJECTS.forEach((s,i)=>{
+    const [u1,u2,hy] = p[i+2].split("/").map(x=>x.trim());
+    marks[s] = { UT1:u1, UT2:u2, HY:hy };
+  });
+  return {rno:p[0], name:p[1], marks};
+});
+
+function totalFrom(values){
+  let t=0, any=false;
+  values.forEach(v=>{ if(v!=="A"){ any=true; t+=Number(v); } });
+  return any ? t : null;
+}
+const studentTotal = st => totalFrom(SUBJECTS.flatMap(s=>[st.marks[s].UT1,st.marks[s].UT2,st.marks[s].HY]));
+const subjectTotal = (st,sub) => totalFrom([st.marks[sub].UT1,st.marks[sub].UT2,st.marks[sub].HY]);
+const examTotal = (st,exam) => totalFrom(SUBJECTS.map(s=>st.marks[s][exam]));
+
+function scoreOf(st, type, key){
+  if(type==="overall") return studentTotal(st);
+  if(type==="subject") return subjectTotal(st, key);
+  return examTotal(st, key);
+}
+
+function rankList(list){
+  const by = new Map();
+  list.forEach(it=>{ if(!by.has(it.score)) by.set(it.score,[]); by.get(it.score).push(it); });
+  const scores = [...by.keys()].sort((a,b)=>b-a);
+  const out=[];
+  scores.forEach((s,i)=> by.get(s).forEach(it=> out.push({...it, rank:i+1})));
+  return out;
+}
+
+function pillFor(p){
+  if(p==null) return '<span class="pill none">No marks</span>';
+  if(p>=75) return '<span class="pill good">Excellent</span>';
+  if(p>=45) return '<span class="pill warn">Average</span>';
+  return '<span class="pill bad">Needs work</span>';
+}
+function barColor(p){
+  if(p==null) return "var(--dim)";
+  if(p>=75) return "var(--good)";
+  if(p>=45) return "var(--warn)";
+  return "var(--bad)";
+}
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
+function esc(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function hl(text, q){
+  if(!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if(i<0) return esc(text);
+  return esc(text.slice(0,i)) + "<mark>" + esc(text.slice(i,i+q.length)) + "</mark>" + esc(text.slice(i+q.length));
+}
+
+/* ================= STATE ================= */
+let curType="overall", curKey=null, view="board", selRno=null, query="";
+
+/* ================= TABS ================= */
+const TABS = [
+  {type:"overall", key:null, label:"Overall", icon:I.overall},
+  {type:"subject", key:"Bio", label:"Biology", icon:I.bio},
+  {type:"subject", key:"Chem", label:"Chemistry", icon:I.chem},
+  {type:"subject", key:"Phy", label:"Physics", icon:I.phy},
+  {type:"subject", key:"Eng", label:"English", icon:I.eng},
+  {type:"subject", key:"CS", label:"Computer Sc.", icon:I.cs},
+  {type:"exam", key:"UT1", label:"UT1", icon:I.ut1},
+  {type:"exam", key:"UT2", label:"UT2", icon:I.ut2},
+  {type:"exam", key:"HY", label:"Half-Yearly", icon:I.hy}
+];
+function renderTabs(){
+  document.getElementById("tabs").innerHTML = TABS.map((t,i)=>{
+    const active = (t.type===curType && (t.key||null)===(curKey||null)) ? "active" : "";
+    return `<button class="tab ${active}" data-i="${i}">${t.icon}${t.label}</button>`;
+  }).join("");
+}
+
+/* ================= STATS ================= */
+function renderStats(){
+  const scored = students.map(st=>({st, total:studentTotal(st)})).filter(x=>x.total!=null);
+  const avg = scored.reduce((a,b)=>a+b.total,0)/scored.length;
+  const top = [...scored].sort((a,b)=>b.total-a.total)[0];
+  const avgPct = avg/550*100;
+  const topPct = top.total/550*100;
+  document.getElementById("stats").innerHTML = `
+    <div class="stat">
+      <div class="k">Students with marks</div>
+      <div class="v">${scored.length}<small>of ${students.length} in class</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">Class average</div>
+      <div class="v">${avg.toFixed(1)}<small>${fmtPct(avgPct)} • out of 550</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">Topper</div>
+      <div class="v">${top.total}<small>${esc(top.st.name)}</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">Highest percent</div>
+      <div class="v">${fmtPct(topPct)}<small>${top.total} / 550</small></div>
+    </div>`;
+}
+
+/* ================= BOARD ================= */
+function renderBoard(){
+  const max = maxFor(curType, curKey);
+  const label = curType==="overall" ? "Overall Leaderboard"
+    : curType==="subject" ? SUBJECT_LABELS[curKey] + " Leaderboard"
+    : curKey + " Leaderboard";
+
+  const full = rankList(
+    students.map(st=>({st, score:scoreOf(st,curType,curKey)}))
+            .filter(x=>x.score!=null)
+  );
+
+  const q = query.toLowerCase();
+  const visible = q
+    ? full.filter(({st})=> st.name.toLowerCase().includes(q) || st.rno.toLowerCase().includes(q))
+    : full;
+
+  let html = `<div class="sectionhead">
+    <div class="title">${label}</div>
+    <div class="meta">Max ${max} • ${visible.length} of ${full.length} students</div>
+  </div>`;
+
+  if(!full.length){
+    html += `<div class="tablewrap"><div class="empty"><div class="big">${I.empty}</div>No marks recorded.</div></div>`;
+    document.getElementById("content").innerHTML = html;
+    return;
+  }
+
+  if(!q && visible.length>=1){
+    const top3 = full.slice(0,3);
+    const colors = ["var(--gold)","var(--silver)","var(--bronze)"];
+    const cls = ["p1","p2","p3"];
+    html += `<div class="podium">`;
+    top3.forEach((item,i)=>{
+      const p = item.score/max*100;
+      html += `<div class="pod ${cls[i]}" data-rno="${item.st.rno}">
+        <div class="prank">#${item.rank}</div>
+        <div class="medal">${I.medal(colors[i])}</div>
+        <div class="pname">${esc(item.st.name)}</div>
+        <div class="pscore">${fmtPct(p)}</div>
+        <div class="pmarks">${item.score} / ${max}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  if(!visible.length){
+    html += `<div class="tablewrap"><div class="empty"><div class="big">${I.empty}</div>No student matches “${esc(query)}”.</div></div>`;
+    document.getElementById("content").innerHTML = html;
+    return;
+  }
+
+  html += `<div class="tablewrap"><table>
+    <thead><tr>
+      <th>Rank</th><th>Student</th>
+      <th class="r">Percent</th><th class="c hide-sm">Remark</th>
+    </tr></thead><tbody>`;
+
+  visible.forEach(({st,score,rank})=>{
+    const p = score/max*100;
+    const rcls = rank===1?"r1":rank===2?"r2":rank===3?"r3":"rn";
+    html += `<tr data-rno="${st.rno}">
+      <td class="rk ${rcls}">#${rank}</td>
+      <td><div class="stu">
+        <div class="av">${initials(st.name)}</div>
+        <div style="min-width:0">
+          <div class="nm">${hl(st.name,q)}</div>
+          <div class="rn">${esc(st.rno)}</div>
+        </div>
+      </div></td>
+      <td class="r pctcell">
+        <div class="pctbig">${fmtPct(p)}<small>${score} / ${max}</small></div>
+        <div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,p)}%;background:${barColor(p)}"></i></div>
+      </td>
+      <td class="c hide-sm">${pillFor(p)}</td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+
+  const c = document.getElementById("content");
+  c.innerHTML = html;
+  c.querySelectorAll("[data-rno]").forEach(el=>{
+    el.addEventListener("click", ()=>{ selRno = el.dataset.rno; view="detail"; render(); window.scrollTo({top:0,behavior:"smooth"}); });
+  });
+}
+
+/* ================= DETAIL ================= */
+function ring(pct, color){
+  const size=124, cx=62, cy=62, r=48, stroke=10;
+  const C = 2*Math.PI*r, off = C*(1-Math.min(100,pct)/100);
+  return `<svg viewBox="0 0 ${size} ${size}">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${stroke}"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+      stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"
+      style="transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)"/>
+  </svg>`;
+}
+
+function renderDetail(){
+  const st = students.find(s=>s.rno===selRno);
+  if(!st){ view="board"; render(); return; }
+  const total = studentTotal(st);
+  const maxT = 550;
+  const pctT = total==null ? null : total/maxT*100;
+
+  const fullRank = rankList(students.map(s=>({st:s, score:studentTotal(s)})).filter(x=>x.score!=null));
+  const myRank = fullRank.find(x=>x.st.rno===st.rno)?.rank;
+
+  let html = `<div class="detail">
+    <button class="backbtn" id="back">${I.back} Back to leaderboard</button>
+
+    <div class="profile">
+      <div class="who">
+        <div class="avatar-lg">${initials(st.name)}</div>
+        <div style="min-width:0">
+          <h2>${esc(st.name)}</h2>
+          <div class="meta">${esc(st.rno)}</div>
+          ${myRank ? `<div class="rankchip">${I.rank} Overall rank #${myRank}</div>` : `<div class="rankchip">No marks recorded</div>`}
+        </div>
+      </div>
+      <div class="overall-ring">
+        <div class="ring">
+          ${ring(pctT ?? 0, barColor(pctT))}
+          <div class="rv">
+            <div class="num">${fmtPct(pctT)}</div>
+            <div class="lbl">Overall</div>
+          </div>
+        </div>
+        <div class="overalltext">
+          <div class="ttl">Total marks</div>
+          <div class="big">${total ?? "—"}<small>out of ${maxT}</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-subjects">`;
+
+  SUBJECTS.forEach(sub=>{
+    const m = st.marks[sub];
+    const stot = subjectTotal(st, sub);
+    const sp = stot==null ? null : stot/110*100;
+    const exams = [["UT1",m.UT1,20],["UT2",m.UT2,20],["Half-Yearly",m.HY,70]];
+    html += `<div class="subj">
+      <div class="top">
+        <div class="sname">${SUBJECT_ICONS[sub]} ${SUBJECT_LABELS[sub]}</div>
+        <div class="stot">${fmtPct(sp)}<small>${stot ?? "—"} / 110</small></div>
+      </div>`;
+    exams.forEach(([lbl,val,mx])=>{
+      const isA = val==="A";
+      const p = isA ? 0 : Number(val)/mx*100;
+      html += `<div class="examrow">
+        <div class="lbl">${lbl}</div>
+        <div class="mini"><i style="width:${p}%;background:${barColor(isA?null:p)}"></i></div>
+        <div class="val ${isA?'abs':''}">${isA?"—":val+" / "+mx}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `</div></div>`;
+  document.getElementById("content").innerHTML = html;
+  document.getElementById("back").addEventListener("click", ()=>{ view="board"; selRno=null; render(); });
+}
+
+/* ================= EVENTS ================= */
+document.getElementById("tabs").addEventListener("click", e=>{
+  const t = e.target.closest(".tab"); if(!t) return;
+  const conf = TABS[Number(t.dataset.i)];
+  curType = conf.type; curKey = conf.key;
+  view="board"; selRno=null;
+  renderTabs();
+  render();
+});
+
+const searchEl = document.getElementById("search");
+const clearEl = document.getElementById("clear");
+searchEl.addEventListener("input", e=>{
+  query = e.target.value.trim();
+  clearEl.classList.toggle("show", query.length>0);
+  if(view==="detail") view="board";
+  render();
+});
+clearEl.addEventListener("click", ()=>{
+  searchEl.value=""; query=""; clearEl.classList.remove("show"); render();
+});
+
+/* ================= RENDER ================= */
+function render(){
+  if(view==="detail") renderDetail();
+  else renderBoard();
+}
+renderTabs();
+renderStats();
+render();
+</script>
+</body>
+</html>
