@@ -582,8 +582,8 @@ function renderStats(){
   const scored = students.map(st=>({st, total:studentTotal(st)})).filter(x=>x.total!=null);
   const avg = scored.reduce((a,b)=>a+b.total,0)/scored.length;
   const top = [...scored].sort((a,b)=>b.total-a.total)[0];
-  const avgPct = avg/550*100;
-  const topPct = top.total/550*100;
+  const avgPct = avg/560*100;
+  const topPct = top.total/560*100;
 
   document.getElementById("stats").innerHTML = `
     <div class="stat">
@@ -596,11 +596,11 @@ function renderStats(){
     </div>
     <div class="stat">
       <div class="k">Topper</div>
-      <div class="v">${fmtPct(topPct)}<small>${esc(top.st.name)} • ${top.total}/550</small></div>
+      <div class="v">${fmtPct(topPct)}<small>${esc(top.st.name)} • ${top.total}/560</small></div>
     </div>
     <div class="stat">
       <div class="k">Highest percent</div>
-      <div class="v">${fmtPct(topPct)}<small>${top.total} / 550</small></div>
+      <div class="v">${fmtPct(topPct)}<small>${top.total} / 560</small></div>
     </div>`;
 }
 
@@ -728,7 +728,7 @@ function renderDetail(){
   const st = students.find(s=>s.rno===selRno);
   if(!st){ view="board"; render(); return; }
   const total = studentTotal(st);
-  const maxT = 550;
+  const maxT = 560;
   const pctT = total==null ? null : total/maxT*100;
 
   const fullRank = rankList(students.map(s=>({st:s, score:studentTotal(s)})).filter(x=>x.score!=null));
